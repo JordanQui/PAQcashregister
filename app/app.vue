@@ -21,7 +21,12 @@ async function deconnexion() {
           <NuxtLink to="/" class="nav-link" exact-active-class="active">Calendrier</NuxtLink>
           <NuxtLink to="/saisie" class="nav-link" active-class="active">Saisir</NuxtLink>
           <NuxtLink to="/stats" class="nav-link" active-class="active">Statistiques</NuxtLink>
-          <button type="button" class="nav-link nav-btn" aria-label="Se déconnecter" title="Se déconnecter" @click="deconnexion">Déconnexion</button>
+          <button type="button" class="nav-link nav-btn" aria-label="Se déconnecter" title="Se déconnecter" @click="deconnexion">
+            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 3v9" />
+              <path d="M6.4 5.7a9 9 0 1 0 11.2 0" />
+            </svg>
+          </button>
         </nav>
       </div>
     </header>
@@ -40,8 +45,8 @@ async function deconnexion() {
 .nav { display: flex; gap: 4px; }
 .nav-link { text-decoration: none; padding: 7px 12px; border-radius: 8px; color: rgba(255,255,255,.8); font-weight: 550; font-size: .92rem; }
 .nav-link:hover { color: #fff; background: rgba(255,255,255,.08); }
-.nav-btn { background: none; border: 0; font: inherit; font-weight: 550; font-size: .92rem; cursor: pointer; }
-@media (max-width: 520px) { .nav-btn { font-size: 0; } .nav-btn::before { content: "⏻"; font-size: .95rem; } }
+.nav-btn { background: none; border: 0; font: inherit; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; }
+.nav-btn svg { width: 19px; height: 19px; }
 .nav-link.active { color: #fff; background: rgba(255,255,255,.16); }
 @media (max-width: 640px) {
   .topbar-inner { padding: 8px 12px 6px; gap: 5px; }
