@@ -119,6 +119,7 @@ const aujourd = aujourdhui()
           <option value="">Toutes les villes</option>
           <option v-for="v in villes" :key="v.ville" :value="v.ville">{{ v.ville }}</option>
         </select>
+        <NuxtLink :to="{ path: '/recap', query: { mois } }" class="btn">Récap du mois</NuxtLink>
         <NuxtLink :to="{ path: '/saisie', query: { date: jourSel || aujourd } }" class="btn btn-primary">+ Saisir une journée</NuxtLink>
       </div>
     </div>
