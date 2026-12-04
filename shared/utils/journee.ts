@@ -1,3 +1,8 @@
+export interface SortieArgent {
+  montant: number
+  note: string
+}
+
 export interface JourneeInput {
   date: string // YYYY-MM-DD
   ville: string
@@ -7,6 +12,7 @@ export interface JourneeInput {
   fondSoir: number
   cash: number
   carteBleue: number
+  sorties?: SortieArgent[]
   note?: string
 }
 
@@ -46,17 +52,19 @@ const round2 = (n: number) => Math.round(n * 100) / 100
 
 /**
  * Ce qui doit se trouver en caisse le soir (espèces + CB) d'après la théorie :
- *   fond du matin + monnaie ajoutée + chiffre d'affaires
+ *   fond du matin + monnaie ajoutée + chiffre d'affaires - sorties d'argent
  * Ce qui a été réellement compté :
  *   fond du soir + cash + carte bleue
  * L'écart est la différence entre les deux (positif = surplus, négatif = manque).
  */
 export function calculs(j: JourneeInput) {
-  const attendu = j.fondMatin + j.monnaieAjoutee + j.chiffreAffaires
+  const totalSorties = round2((j.sorties ?? []).reduce((total, sortie) => total + sortie.montant, 0))
+  const attendu = j.fondMatin + j.monnaieAjoutee + j.chiffreAffaires - totalSorties
   const compte = j.fondSoir + j.cash + j.carteBleue
   const encaisse = j.cash + j.carteBleue
   return {
     attendu: round2(attendu),
+    totalSorties,
     compte: round2(compte),
     ecart: round2(compte - attendu),
     encaisse: round2(encaisse),

@@ -20,12 +20,32 @@ export function validerJournee(body: any): JourneeInput {
     montants[champ] = Math.round(n * 100) / 100
   }
 
+  const sorties: SortieArgent[] = []
+  if (body.sorties != null && !Array.isArray(body.sorties)) {
+    erreurs.push('Sorties d’argent : liste invalide')
+  } else if (Array.isArray(body.sorties)) {
+    if (body.sorties.length > 50) erreurs.push('50 sorties maximum par journée')
+    for (const [index, sortie] of body.sorties.entries()) {
+      const montant = Number(String(sortie?.montant ?? '').replace(',', '.'))
+      const note = sortie?.note
+      if (!Number.isFinite(montant) || montant <= 0 || Math.abs(montant * 100 - Math.round(montant * 100)) > 1e-6) {
+        erreurs.push(`Sortie ${index + 1} : montant invalide`)
+      }
+      if (typeof note !== 'string' || note.trim().length > 250) {
+        erreurs.push(`Sortie ${index + 1} : note invalide (250 caractères maximum)`)
+      }
+      if (Number.isFinite(montant) && montant > 0 && typeof note === 'string') {
+        sorties.push({ montant: Math.round(montant * 100) / 100, note: note.trim() })
+      }
+    }
+  }
+
   if (erreurs.length) {
     throw createError({ statusCode: 400, message: erreurs.join(' · '), data: { erreurs } })
   }
 
   const note = typeof body.note === 'string' ? body.note.trim().slice(0, 1000) : ''
-  return { date, ville, ...montants, note }
+  return { date, ville, ...montants, sorties, note }
 }
 
 export function erreurDoublon(err: any): never {

@@ -34,12 +34,13 @@ Plusieurs villes peuvent être travaillées le même jour : une « journée » =
 ## Calcul de l'écart de caisse
 
 ```
-attendu = fond matin + monnaie ajoutée + chiffre d'affaires
+attendu = fond matin + monnaie ajoutée + chiffre d'affaires − sorties d'argent
 compté  = fond soir + cash + carte bleue
 écart   = compté − attendu      (négatif = manque)
 ```
 
 « Cash » = espèces retirées de la caisse le soir, **hors** fond de caisse laissé pour le lendemain.
+Chaque sortie d'argent faite pendant la journée se saisit séparément avec un montant et une note facultative. Elle diminue le montant attendu en caisse.
 
 ## API
 

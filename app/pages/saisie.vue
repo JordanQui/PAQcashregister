@@ -7,12 +7,13 @@ useHead({ title: () => (id.value ? 'Modifier une journée' : 'Saisir une journé
 
 const { data: villes, refresh: refreshVilles } = useVilles()
 
-type Form = { date: string; ville: string; note: string } & Record<ChampMontant, number | null>
+type SortieForm = { montant: number | null; note: string }
+type Form = { date: string; ville: string; note: string; sorties: SortieForm[] } & Record<ChampMontant, number | null>
 const vide = (): Form => ({
   date: (route.query.date as string) || aujourdhui(),
   ville: (route.query.ville as string) || '',
   fondMatin: null, chiffreAffaires: null, monnaieAjoutee: null,
-  fondSoir: null, cash: null, carteBleue: null, note: '',
+  fondSoir: null, cash: null, carteBleue: null, sorties: [], note: '',
 })
 const form = reactive<Form>(vide())
 const chargement = ref(false)
@@ -26,7 +27,7 @@ async function charger() {
   chargement.value = true
   try {
     const j = await $fetch<Journee>(`/api/journees/${id.value}`)
-    Object.assign(form, j, { note: j.note ?? '' })
+    Object.assign(form, j, { note: j.note ?? '', sorties: (j.sorties ?? []).map((s) => ({ ...s })) })
   } catch (e) {
     erreur.value = messageErreur(e)
   } finally {
@@ -82,10 +83,14 @@ const succes = ref('')
 const nombres = computed<JourneeInput>(() => {
   const o: any = { date: form.date, ville: villeCle.value }
   for (const c of MONTANTS) o[c] = Number(form[c]) || 0
+  o.sorties = form.sorties.map((s) => ({ montant: Number(s.montant) || 0, note: s.note }))
   return o
 })
 const calc = computed(() => calculs(nombres.value))
-const saisieComplete = computed(() => MONTANTS.every((c) => form[c] != null && (form[c] as any) !== ''))
+const saisieComplete = computed(() =>
+  MONTANTS.every((c) => form[c] != null && (form[c] as any) !== '')
+  && form.sorties.every((s) => s.montant != null && s.montant > 0),
+)
 const position = computed(() =>
   form.chiffreAffaires ? situer(Number(form.chiffreAffaires), statsVille.value, form.date) : null,
 )
@@ -100,6 +105,10 @@ async function enregistrer(e?: SubmitEvent) {
   succes.value = ''
   if (!villeCle.value) { erreur.value = 'Indique la ville.'; return }
   if (doublon.value) { erreur.value = `${villeCle.value} est déjà enregistrée le ${form.date.split('-').reverse().join('/')}.`; return }
+  if (form.sorties.some((s) => s.montant == null || s.montant <= 0)) {
+    erreur.value = 'Indique un montant positif pour chaque sortie d’argent.'
+    return
+  }
   const encoreUne = (e?.submitter as HTMLButtonElement | null)?.value === 'autre'
   enregistrement.value = true
   try {
@@ -204,6 +213,22 @@ function onMontant(c: ChampMontant) {
         </fieldset>
 
         <fieldset>
+          <legend>Sorties d’argent</legend>
+          <p class="hint sortie-intro">Argent retiré de la caisse pendant la journée, par exemple pour un achat ou une dépense.</p>
+          <div v-for="(sortie, index) in form.sorties" :key="index" class="sortie-row">
+            <label class="field">Montant de la sortie {{ index + 1 }}
+              <span class="input-euro"><input v-model.number="sortie.montant" type="number" step="0.01" min="0.01" inputmode="decimal" placeholder="0,00" required></span>
+            </label>
+            <label class="field">Note pour cette sortie
+              <input v-model="sortie.note" type="text" maxlength="250" placeholder="Ex : achat de fournitures">
+            </label>
+            <button type="button" class="btn btn-sm" :aria-label="`Supprimer la sortie ${index + 1}`" @click="form.sorties.splice(index, 1)">Supprimer</button>
+          </div>
+          <button type="button" class="btn btn-sm" :disabled="form.sorties.length >= 50" @click="form.sorties.push({ montant: null, note: '' })">+ Ajouter une sortie</button>
+          <p v-if="form.sorties.length" class="sortie-total tnum">Total des sorties : <strong>{{ euros(calc.totalSorties) }}</strong></p>
+        </fieldset>
+
+        <fieldset>
           <legend>Soir</legend>
           <div class="row-3">
             <label class="field">{{ LIBELLES.fondSoir }}
@@ -211,7 +236,7 @@ function onMontant(c: ChampMontant) {
             </label>
             <label class="field">{{ LIBELLES.cash }}
               <span class="input-euro"><input v-model.number="form.cash" type="number" step="0.01" min="0" inputmode="decimal" placeholder="0,00"></span>
-              <span class="hint">Espèces retirées, hors fond</span>
+              <span class="hint">Espèces retirées en fin de journée, hors fond et sorties déjà notées</span>
             </label>
             <label class="field">{{ LIBELLES.carteBleue }}
               <span class="input-euro"><input v-model.number="form.carteBleue" type="number" step="0.01" min="0" inputmode="decimal" placeholder="0,00"></span>
@@ -224,7 +249,7 @@ function onMontant(c: ChampMontant) {
         </label>
 
         <div class="controle">
-          <div class="controle-ligne"><span>Attendu (fond matin + monnaie + CA)</span><strong class="tnum">{{ euros(calc.attendu) }}</strong></div>
+          <div class="controle-ligne"><span>Attendu (fond matin + monnaie + CA − sorties)</span><strong class="tnum">{{ euros(calc.attendu) }}</strong></div>
           <div class="controle-ligne"><span>Compté (fond soir + cash + CB)</span><strong class="tnum">{{ euros(calc.compte) }}</strong></div>
           <div class="controle-ligne total">
             <span>Écart de caisse</span>
@@ -300,6 +325,10 @@ legend { padding: 0 6px; font-weight: 650; font-size: .8rem; text-transform: upp
 .hint-err { font-weight: 500; font-size: .78rem; color: var(--critical-text); }
 .hint { font-weight: 400; font-size: .75rem; color: var(--text-3); }
 .ca input { font-size: 1.3rem; font-weight: 700; }
+.sortie-intro { margin: 0 0 12px; }
+.sortie-row { display: grid; grid-template-columns: minmax(0, 130px) minmax(0, 1fr) auto; align-items: end; gap: 10px; margin-bottom: 12px; }
+.sortie-total { margin: 12px 0 0; font-size: .9rem; }
+@media (max-width: 600px) { .sortie-row { grid-template-columns: minmax(0, 1fr) auto; } .sortie-row .field:nth-child(2) { grid-column: 1 / -1; grid-row: 2; } }
 .controle { background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px; padding: 10px 14px; }
 .controle-ligne { display: flex; justify-content: space-between; align-items: center; padding: 5px 0; font-size: .9rem; gap: 10px; }
 .controle-ligne span:first-child { color: var(--text-2); }

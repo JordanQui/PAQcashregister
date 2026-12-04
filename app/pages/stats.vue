@@ -261,7 +261,7 @@ const saisonAvecDonnees = computed(() => (s.value?.saisonnalite ?? []).filter((m
       <section class="card">
         <h2>Écarts de caisse</h2>
         <p class="sub">
-          Compté (fond du soir + cash + CB) moins attendu (fond du matin + monnaie + CA).
+          Compté (fond du soir + cash + CB) moins attendu (fond du matin + monnaie + CA − sorties d’argent).
           <span class="badge badge-good">✓ juste</span> <span class="badge badge-warning">+ surplus</span> <span class="badge badge-critical">! manque</span>
         </p>
         <Graphique
