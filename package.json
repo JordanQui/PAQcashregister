@@ -1,0 +1,22 @@
+{
+  "name": "paq-cashregister",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "nuxt dev",
+    "build": "nuxt build",
+    "preview": "nuxt preview",
+    "postinstall": "nuxt prepare"
+  },
+  "dependencies": {
+    "chart.js": "^4.6.2",
+    "mongodb": "^7.10.0",
+    "nuxt": "^4.7.1",
+    "vue-chartjs": "^5.3.7"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "typescript": "^6.0.3",
+    "vue-tsc": "^3.3.14"
+  }
+}
