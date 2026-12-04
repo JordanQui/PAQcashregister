@@ -88,8 +88,13 @@ function allerAujourdhui() {
   const a = aujourdhui()
   router.push({ query: { ...route.query, mois: a.slice(0, 7), jour: a } })
 }
-function selectionner(date: string) {
-  router.replace({ query: { ...route.query, jour: date } })
+const panneauRef = ref<HTMLElement | null>(null)
+async function selectionner(date: string) {
+  await router.replace({ query: { ...route.query, jour: date } })
+  await nextTick()
+  if (window.matchMedia('(max-width: 640px)').matches) {
+    panneauRef.value?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }
 }
 
 function totalJour(date: string) {
@@ -138,6 +143,7 @@ const aujourd = aujourdhui()
         <div class="cal-grid">
           <button
             v-for="c in grille" :key="c.date" type="button" class="jour"
+            :aria-label="`${dateLongue(c.date)}${parDate.has(c.date) ? `, ${parDate.get(c.date)!.length} ville(s)` : ''}`"
             :class="{ hors: !c.dansMois, today: c.date === aujourd, sel: c.date === jourSel, plein: parDate.has(c.date) }"
             @click="selectionner(c.date)"
           >
@@ -150,8 +156,10 @@ const aujourd = aujourdhui()
             <span v-if="(parDate.get(c.date)?.length ?? 0) > 1" class="total-jour tnum">
               Total {{ euros(totalJour(c.date), 0) }}
             </span>
+            <span v-if="parDate.has(c.date)" class="mobile-indicator" aria-hidden="true">{{ parDate.get(c.date)!.length }}</span>
           </button>
         </div>
+        <p class="mobile-calendar-hint">Touchez un jour pour voir le détail. Le chiffre indique le nombre de villes.</p>
         <div class="legende small muted">
           <span><i class="dot n-haut" /> au-dessus de la normale de la ville</span>
           <span><i class="dot n-normal" /> dans la normale</span>
@@ -160,7 +168,7 @@ const aujourd = aujourdhui()
         </div>
       </div>
 
-      <aside class="card panneau">
+      <aside ref="panneauRef" class="card panneau">
         <template v-if="jourSel">
           <h2 style="text-transform:capitalize">{{ dateLongue(jourSel) }}</h2>
           <p v-if="!journeesSel.length" class="sub">Rien d'enregistré ce jour-là.</p>
@@ -223,12 +231,22 @@ const aujourd = aujourdhui()
 .dot { display: inline-block; width: 4px; height: 14px; border-radius: 2px; border-left: 4px solid; }
 .dot.n-haut { border-color: var(--good); } .dot.n-normal { border-color: var(--series-1); } .dot.n-bas { border-color: var(--critical); }
 .panneau { position: sticky; top: 72px; }
+.mobile-indicator, .mobile-calendar-hint { display: none; }
 @media (max-width: 640px) {
-  .jour { min-height: 64px; padding: 4px; }
-  .chip-ville { display: none; }
-  .chip { font-size: .68rem; padding: 2px 3px; }
+  .nav-mois { display: grid; grid-template-columns: 44px minmax(0, 1fr) 44px; width: 100%; }
   .nav-mois h1 { min-width: 0; font-size: 1.2rem; }
-  .filtres { width: 100%; }
-  .filtres select { flex: 1; min-width: 0; }
+  .nav-mois .btn:last-child { grid-column: 1 / -1; }
+  .filtres { display: grid; width: 100%; grid-template-columns: 1fr; }
+  .filtres select { width: 100%; min-width: 0; }
+  .filtres .btn { width: 100%; }
+  .cal { padding: 7px; }
+  .cal-head, .cal-grid { gap: 2px; }
+  .cal-head div { text-align: center; padding: 4px 0 7px; font-size: .68rem; }
+  .jour { min-height: 52px; padding: 3px; align-items: center; }
+  .chip, .total-jour, .legende { display: none; }
+  .mobile-indicator { display: grid; place-items: center; width: 17px; height: 17px; border-radius: 50%; background: var(--brand-soft); color: var(--brand); font-size: .65rem; font-weight: 700; }
+  .mobile-calendar-hint { display: block; margin: 10px 3px 0; color: var(--text-2); font-size: .76rem; }
+  .panneau { position: static; scroll-margin-top: 114px; }
+  .total-panneau { flex-wrap: wrap; }
 }
 </style>

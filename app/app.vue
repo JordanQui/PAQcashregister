@@ -21,7 +21,7 @@ async function deconnexion() {
           <NuxtLink to="/" class="nav-link" exact-active-class="active">Calendrier</NuxtLink>
           <NuxtLink to="/saisie" class="nav-link" active-class="active">Saisir</NuxtLink>
           <NuxtLink to="/stats" class="nav-link" active-class="active">Statistiques</NuxtLink>
-          <button type="button" class="nav-link nav-btn" title="Se déconnecter" @click="deconnexion">Déconnexion</button>
+          <button type="button" class="nav-link nav-btn" aria-label="Se déconnecter" title="Se déconnecter" @click="deconnexion">Déconnexion</button>
         </nav>
       </div>
     </header>
@@ -43,4 +43,11 @@ async function deconnexion() {
 .nav-btn { background: none; border: 0; font: inherit; font-weight: 550; font-size: .92rem; cursor: pointer; }
 @media (max-width: 520px) { .nav-btn { font-size: 0; } .nav-btn::before { content: "⏻"; font-size: .95rem; } }
 .nav-link.active { color: #fff; background: rgba(255,255,255,.16); }
+@media (max-width: 640px) {
+  .topbar-inner { padding: 8px 12px 6px; gap: 5px; }
+  .logo { width: 100%; font-size: .95rem; }
+  .nav { width: 100%; gap: 2px; }
+  .nav-link { flex: 1; text-align: center; padding: 10px 4px; font-size: .8rem; white-space: nowrap; }
+  .nav-btn { flex: 0 0 44px; padding: 10px 0; }
+}
 </style>

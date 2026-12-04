@@ -52,12 +52,40 @@ const d = (date: string) => date.split('-').reverse().join('/')
 const dCourte = (date: string) => `${date.slice(8, 10)}/${date.slice(5, 7)}${s.value && s.value.resume.premiere?.slice(0, 4) !== s.value.resume.derniere?.slice(0, 4) ? '/' + date.slice(2, 4) : ''}`
 const nomMois = (m: string) => `${MOIS[Number(m.slice(5, 7)) - 1]!.slice(0, 4)}. ${m.slice(2, 4)}`
 
-function allerJour(i: number) {
-  const p = s.value?.serie[i]
-  if (p) router.push({ path: '/', query: { mois: p.date.slice(0, 7), jour: p.date } })
+const mobile = ref(false)
+let mediaMobile: MediaQueryList | null = null
+function actualiserMobile() { mobile.value = mediaMobile?.matches ?? false }
+onMounted(() => {
+  mediaMobile = window.matchMedia('(max-width: 640px)')
+  actualiserMobile()
+  mediaMobile.addEventListener('change', actualiserMobile)
+})
+onBeforeUnmount(() => mediaMobile?.removeEventListener('change', actualiserMobile))
+
+const pointsParPage = 14
+const pageEvolution = ref(0)
+const pageEcarts = ref(0)
+watch([ville, periode, from, to], () => { pageEvolution.value = 0; pageEcarts.value = 0 })
+
+function fenetre<T>(points: T[], page: number): T[] {
+  if (!mobile.value) return points
+  const fin = Math.max(0, points.length - page * pointsParPage)
+  return points.slice(Math.max(0, fin - pointsParPage), fin)
 }
-function allerDate(i: number) {
-  const p = s.value?.parDate[i]
+type PointEvolution = { date: string; ca: number; moyenneMobile: number; villes?: string[] }
+function labelPointEvolution(p: PointEvolution) {
+  const date = dCourte(p.date)
+  if (mobile.value || !p.villes) return date
+  return date + (p.villes.length > 1 ? ` (${p.villes.length} villes)` : ' · ' + p.villes[0])
+}
+const tousPointsEvolution = computed<PointEvolution[]>(() => ville.value ? (s.value?.serie ?? []) : (s.value?.parDate ?? []))
+const pointsEvolution = computed(() => fenetre(tousPointsEvolution.value, pageEvolution.value))
+const pointsEcarts = computed(() => fenetre(s.value?.serie ?? [], pageEcarts.value))
+const pagesEvolution = computed(() => Math.ceil(tousPointsEvolution.value.length / pointsParPage))
+const pagesEcarts = computed(() => Math.ceil((s.value?.serie.length ?? 0) / pointsParPage))
+
+function allerPoint(points: { date: string }[], i: number) {
+  const p = points[i]
   if (p) router.push({ path: '/', query: { mois: p.date.slice(0, 7), jour: p.date } })
 }
 function couleurEcart(v: number) {
@@ -137,27 +165,32 @@ const saisonAvecDonnees = computed(() => (s.value?.saisonnalite ?? []).filter((m
         <p class="sub">
           <template v-if="ville">Chaque point est une journée à {{ ville }}</template>
           <template v-else>Chaque point est le total d'un jour, toutes villes confondues</template>
-          · la ligne pointillée est la moyenne des 7 derniers jours travaillés. Clique sur un point pour l'ouvrir dans le calendrier.
+          · la ligne pointillée est la moyenne des 7 derniers jours travaillés. Touche un point pour l'ouvrir dans le calendrier.
         </p>
+        <div v-if="mobile && pagesEvolution > 1" class="graph-nav">
+          <button type="button" class="btn btn-sm" :disabled="pageEvolution >= pagesEvolution - 1" @click="pageEvolution++">← Plus anciennes</button>
+          <span>{{ dCourte(pointsEvolution[0]!.date) }} – {{ dCourte(pointsEvolution.at(-1)!.date) }}</span>
+          <button type="button" class="btn btn-sm" :disabled="pageEvolution === 0" @click="pageEvolution--">Plus récentes →</button>
+        </div>
         <Graphique
           v-if="ville"
-          type="line" :hauteur="300"
-          :labels="s.serie.map((p) => dCourte(p.date))"
+          type="line" :hauteur="mobile ? 220 : 300"
+          :labels="pointsEvolution.map((p) => dCourte(p.date))"
           :series="[
-            { label: 'CA de la journée', data: s.serie.map((p) => p.ca), couleur: 1 },
-            { label: 'Moyenne mobile (7 j.)', data: s.serie.map((p) => p.moyenneMobile), couleur: 2, pointilles: true },
+            { label: 'CA de la journée', data: pointsEvolution.map((p) => p.ca), couleur: 1 },
+            { label: 'Moyenne mobile (7 j.)', data: pointsEvolution.map((p) => p.moyenneMobile), couleur: 2, pointilles: true },
           ]"
-          @clic="allerJour"
+          @clic="(i) => allerPoint(pointsEvolution, i)"
         />
         <Graphique
           v-else
-          type="line" :hauteur="300"
-          :labels="s.parDate.map((p) => dCourte(p.date) + (p.villes.length > 1 ? ` (${p.villes.length} villes)` : ' · ' + p.villes[0]))"
+          type="line" :hauteur="mobile ? 220 : 300"
+          :labels="pointsEvolution.map(labelPointEvolution)"
           :series="[
-            { label: 'CA du jour', data: s.parDate.map((p) => p.ca), couleur: 1 },
-            { label: 'Moyenne mobile (7 j.)', data: s.parDate.map((p) => p.moyenneMobile), couleur: 2, pointilles: true },
+            { label: 'CA du jour', data: pointsEvolution.map((p) => p.ca), couleur: 1 },
+            { label: 'Moyenne mobile (7 j.)', data: pointsEvolution.map((p) => p.moyenneMobile), couleur: 2, pointilles: true },
           ]"
-          @clic="allerDate"
+          @clic="(i) => allerPoint(pointsEvolution, i)"
         />
       </section>
 
@@ -167,7 +200,7 @@ const saisonAvecDonnees = computed(() => (s.value?.saisonnalite ?? []).filter((m
           <h2>Selon le jour de la semaine</h2>
           <p class="sub">CA moyen{{ ville ? ' à ' + ville : '' }} et fourchette habituelle (ce qu'on peut attendre)</p>
           <Graphique type="bar" :hauteur="200" :labels="joursAvecDonnees.map((j) => j.nom)" :series="[{ label: 'CA moyen', data: joursAvecDonnees.map((j) => j.moyenne) }]" />
-          <div class="table-wrap" style="margin-top:12px">
+          <div class="table-wrap desktop-only" style="margin-top:12px">
             <table class="table">
               <thead><tr><th>Jour</th><th class="num">Journées</th><th class="num">Moyenne</th><th class="num">Fourchette habituelle</th><th class="num">Record</th></tr></thead>
               <tbody>
@@ -178,6 +211,12 @@ const saisonAvecDonnees = computed(() => (s.value?.saisonnalite ?? []).filter((m
               </tbody>
             </table>
           </div>
+          <div class="mobile-data-list">
+            <div v-for="j in joursAvecDonnees" :key="j.js" class="data-row">
+              <div><strong>{{ j.nom }}</strong><span>{{ j.n }} journée{{ j.n > 1 ? 's' : '' }} · record {{ euros(j.max, 0) }}</span></div>
+              <div class="data-row-value"><strong>{{ euros(j.moyenne, 0) }}</strong><span>{{ euros(j.p25, 0) }} – {{ euros(j.p75, 0) }}</span></div>
+            </div>
+          </div>
         </section>
 
         <!-- Saisonnalité -->
@@ -185,7 +224,7 @@ const saisonAvecDonnees = computed(() => (s.value?.saisonnalite ?? []).filter((m
           <h2>Selon le mois de l'année</h2>
           <p class="sub">CA moyen par journée, toutes années confondues (saisonnalité)</p>
           <Graphique type="bar" :hauteur="200" :labels="saisonAvecDonnees.map((m) => m.nom.slice(0, 4) + '.')" :series="[{ label: 'CA moyen / journée', data: saisonAvecDonnees.map((m) => m.moyenne) }]" />
-          <div class="table-wrap" style="margin-top:12px">
+          <div class="table-wrap desktop-only" style="margin-top:12px">
             <table class="table">
               <thead><tr><th>Mois</th><th class="num">Journées</th><th class="num">Moyenne</th><th class="num">Fourchette habituelle</th></tr></thead>
               <tbody>
@@ -195,6 +234,12 @@ const saisonAvecDonnees = computed(() => (s.value?.saisonnalite ?? []).filter((m
                 </tr>
               </tbody>
             </table>
+          </div>
+          <div class="mobile-data-list">
+            <div v-for="m in saisonAvecDonnees" :key="m.mois" class="data-row">
+              <div><strong>{{ m.nom }}</strong><span>{{ m.n }} journée{{ m.n > 1 ? 's' : '' }}</span></div>
+              <div class="data-row-value"><strong>{{ euros(m.moyenne, 0) }}</strong><span>{{ euros(m.p25, 0) }} – {{ euros(m.p75, 0) }}</span></div>
+            </div>
           </div>
         </section>
       </div>
@@ -210,8 +255,8 @@ const saisonAvecDonnees = computed(() => (s.value?.saisonnalite ?? []).filter((m
       <section class="card">
         <h2>Comparaison des villes</h2>
         <p class="sub">Sur la période choisie · clique sur une ville pour filtrer</p>
-        <Graphique v-if="s.parVille.length > 1" type="bar" :hauteur="200" :labels="s.parVille.map((v) => v.ville)" :series="[{ label: 'CA moyen / journée', data: s.parVille.map((v) => v.moyenne) }]" style="margin-bottom:12px" />
-        <div class="table-wrap">
+        <Graphique v-if="s.parVille.length > 1 && !mobile" type="bar" :hauteur="200" :labels="s.parVille.map((v) => v.ville)" :series="[{ label: 'CA moyen / journée', data: s.parVille.map((v) => v.moyenne) }]" style="margin-bottom:12px" />
+        <div class="table-wrap desktop-only">
           <table class="table">
             <thead>
               <tr><th>Ville</th><th class="num">Journées</th><th class="num">CA moyen</th><th class="num">Médiane</th><th class="num">Fourchette habituelle</th><th class="num">Record</th><th class="num">CA total</th><th class="num">Part CB</th><th class="num">Écart moyen</th><th>Dernière fois</th></tr>
@@ -232,28 +277,48 @@ const saisonAvecDonnees = computed(() => (s.value?.saisonnalite ?? []).filter((m
             </tbody>
           </table>
         </div>
+        <div class="mobile-data-list ville-list">
+          <button v-for="v in s.parVille" :key="v.ville" type="button" class="ville-card" :class="{ actif: v.ville === ville }" @click="ville = v.ville === ville ? '' : v.ville">
+            <span class="ville-card-head"><strong>{{ v.ville }}</strong><span>{{ v.n }} journée{{ v.n > 1 ? 's' : '' }} · {{ d(v.derniere) }}</span></span>
+            <span class="ville-card-main"><strong>{{ euros(v.moyenne, 0) }}</strong><span>CA moyen / journée</span></span>
+            <span class="ville-card-meta">Total {{ euros(v.total, 0) }} · Record {{ euros(v.max, 0) }} · CB {{ pct(v.partCB) }}</span>
+            <span class="ville-card-meta">Médiane {{ euros(v.mediane, 0) }} · Habituel {{ euros(v.p25, 0) }} – {{ euros(v.p75, 0) }} · Écart moyen {{ euros(v.ecartMoyen) }}</span>
+          </button>
+        </div>
       </section>
 
       <div class="grid grid-2">
         <section class="card">
           <h2>Meilleures journées</h2>
-          <table class="table" style="margin-top:8px">
+          <table class="table desktop-only" style="margin-top:8px">
             <tbody>
               <tr v-for="p in s.top" :key="p._id" class="clic" @click="router.push({ path: '/', query: { mois: p.date.slice(0, 7), jour: p.date } })">
                 <td>{{ d(p.date) }}</td><td>{{ JOURS[jourSemaine(p.date)] }}</td><td>{{ p.ville }}</td><td class="num"><strong>{{ euros(p.ca, 0) }}</strong></td>
               </tr>
             </tbody>
           </table>
+          <div class="mobile-data-list ranking-list">
+            <button v-for="p in s.top" :key="p._id" type="button" class="ranking-row" @click="router.push({ path: '/', query: { mois: p.date.slice(0, 7), jour: p.date } })">
+              <span><strong>{{ p.ville }}</strong><small>{{ d(p.date) }} · {{ JOURS[jourSemaine(p.date)] }}</small></span>
+              <strong class="tnum">{{ euros(p.ca, 0) }}</strong>
+            </button>
+          </div>
         </section>
         <section class="card">
           <h2>Journées les plus faibles</h2>
-          <table class="table" style="margin-top:8px">
+          <table class="table desktop-only" style="margin-top:8px">
             <tbody>
               <tr v-for="p in s.flop" :key="p._id" class="clic" @click="router.push({ path: '/', query: { mois: p.date.slice(0, 7), jour: p.date } })">
                 <td>{{ d(p.date) }}</td><td>{{ JOURS[jourSemaine(p.date)] }}</td><td>{{ p.ville }}</td><td class="num"><strong>{{ euros(p.ca, 0) }}</strong></td>
               </tr>
             </tbody>
           </table>
+          <div class="mobile-data-list ranking-list">
+            <button v-for="p in s.flop" :key="p._id" type="button" class="ranking-row" @click="router.push({ path: '/', query: { mois: p.date.slice(0, 7), jour: p.date } })">
+              <span><strong>{{ p.ville }}</strong><small>{{ d(p.date) }} · {{ JOURS[jourSemaine(p.date)] }}</small></span>
+              <strong class="tnum">{{ euros(p.ca, 0) }}</strong>
+            </button>
+          </div>
         </section>
       </div>
 
@@ -264,11 +329,16 @@ const saisonAvecDonnees = computed(() => (s.value?.saisonnalite ?? []).filter((m
           Compté (fond du soir + cash + CB) moins attendu (fond du matin + monnaie + CA − sorties d’argent).
           <span class="badge badge-good">✓ juste</span> <span class="badge badge-warning">+ surplus</span> <span class="badge badge-critical">! manque</span>
         </p>
+        <div v-if="mobile && pagesEcarts > 1" class="graph-nav">
+          <button type="button" class="btn btn-sm" :disabled="pageEcarts >= pagesEcarts - 1" @click="pageEcarts++">← Plus anciennes</button>
+          <span>{{ dCourte(pointsEcarts[0]!.date) }} – {{ dCourte(pointsEcarts.at(-1)!.date) }}</span>
+          <button type="button" class="btn btn-sm" :disabled="pageEcarts === 0" @click="pageEcarts--">Plus récentes →</button>
+        </div>
         <Graphique
-          type="bar" :hauteur="200"
-          :labels="s.serie.map((p) => dCourte(p.date) + (ville ? '' : ' · ' + p.ville))"
-          :series="[{ label: 'Écart', data: s.serie.map((p) => p.ecart), couleurs: s.serie.map((p) => couleurEcart(p.ecart)) }]"
-          @clic="allerJour"
+          type="bar" :hauteur="mobile ? 190 : 200"
+          :labels="pointsEcarts.map((p) => dCourte(p.date) + (mobile || ville ? '' : ' · ' + p.ville))"
+          :series="[{ label: 'Écart', data: pointsEcarts.map((p) => p.ecart), couleurs: pointsEcarts.map((p) => couleurEcart(p.ecart)) }]"
+          @clic="(i) => allerPoint(pointsEcarts, i)"
         />
       </section>
     </div>
@@ -281,4 +351,36 @@ const saisonAvecDonnees = computed(() => (s.value?.saisonnalite ?? []).filter((m
 .clic { cursor: pointer; }
 .clic:hover td { background: var(--surface-2); }
 .actif td { background: var(--brand-soft); }
+.mobile-data-list { display: none; }
+@media (max-width: 1050px) { .grid-2 { grid-template-columns: 1fr; } }
+@media (max-width: 640px) {
+  .page-head { display: block; }
+  .page-head h1 { font-size: 1.35rem; }
+  .filtres { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 12px; }
+  .filtres select, .filtres input { width: 100%; min-width: 0; font-size: .85rem; }
+  .desktop-only { display: none; }
+  .mobile-data-list { display: block; margin-top: 12px; }
+  .graph-nav { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin: 12px 0 8px; }
+  .graph-nav .btn { padding: 6px 5px; font-size: .76rem; }
+  .graph-nav span { grid-column: 1 / -1; grid-row: 2; text-align: center; color: var(--text-2); font-size: .8rem; }
+  .data-row { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-top: 1px solid var(--border); font-size: .86rem; }
+  .data-row > div { display: flex; flex-direction: column; min-width: 0; }
+  .data-row span { color: var(--text-2); font-size: .75rem; }
+  .data-row-value { text-align: right; }
+  .data-row-value strong { font-variant-numeric: tabular-nums; }
+  .ville-list { display: grid; gap: 8px; }
+  .ville-card { width: 100%; display: grid; gap: 8px; text-align: left; padding: 12px; border: 1px solid var(--border); border-radius: 9px; background: var(--surface-2); color: var(--text); font: inherit; cursor: pointer; }
+  .ville-card.actif { border-color: var(--brand); background: var(--brand-soft); }
+  .ville-card-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+  .ville-card-head span, .ville-card-meta, .ville-card-main span { color: var(--text-2); font-size: .75rem; }
+  .ville-card-head span { text-align: right; }
+  .ville-card-main { display: flex; align-items: baseline; gap: 7px; }
+  .ville-card-main strong { font-size: 1.3rem; font-variant-numeric: tabular-nums; }
+  .ville-card-meta { line-height: 1.4; }
+  .ranking-list { margin-top: 8px; }
+  .ranking-row { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 10px; text-align: left; padding: 10px 0; border: 0; border-top: 1px solid var(--border); background: transparent; color: var(--text); font: inherit; cursor: pointer; }
+  .ranking-row span { display: grid; gap: 2px; min-width: 0; }
+  .ranking-row small { color: var(--text-2); }
+  .ranking-row > strong { white-space: nowrap; }
+}
 </style>

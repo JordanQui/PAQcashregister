@@ -339,4 +339,10 @@ legend { padding: 0 6px; font-weight: 650; font-size: .8rem; text-transform: upp
 .kv dt { color: var(--text-2); }
 .kv dd { margin: 0; text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
 .position { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border); display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
+@media (max-width: 640px) {
+  .reperes { position: static; }
+  .actions { display: grid; grid-template-columns: 1fr; }
+  .actions > span { display: none; }
+  .actions .btn { width: 100%; }
+}
 </style>

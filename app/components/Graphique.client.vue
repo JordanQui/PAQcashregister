@@ -31,6 +31,7 @@ const emit = defineEmits<{ (e: 'clic', index: number): void }>()
 
 // Lecture des couleurs dans les variables CSS (suit le mode clair / sombre)
 const theme = ref<Record<string, string>>({})
+const compact = ref(false)
 function lireTheme() {
   const cs = getComputedStyle(document.documentElement)
   const v = (n: string) => cs.getPropertyValue(n).trim()
@@ -40,14 +41,27 @@ function lireTheme() {
   }
 }
 let mq: MediaQueryList | null = null
+let mqCompact: MediaQueryList | null = null
 onMounted(() => {
   lireTheme()
   mq = window.matchMedia('(prefers-color-scheme: dark)')
   mq.addEventListener('change', lireTheme)
+  mqCompact = window.matchMedia('(max-width: 640px)')
+  compact.value = mqCompact.matches
+  mqCompact.addEventListener('change', lireFormat)
 })
-onBeforeUnmount(() => mq?.removeEventListener('change', lireTheme))
+function lireFormat() { compact.value = mqCompact?.matches ?? false }
+onBeforeUnmount(() => {
+  mq?.removeEventListener('change', lireTheme)
+  mqCompact?.removeEventListener('change', lireFormat)
+})
 
 const fmt = (n: number) => (props.format === 'euros' ? euros(n, 0) : n.toLocaleString('fr-FR'))
+const fmtAxe = (n: number) => {
+  if (!compact.value) return fmt(n)
+  const court = new Intl.NumberFormat('fr-FR', { notation: 'compact', maximumFractionDigits: 1 }).format(n)
+  return props.format === 'euros' ? `${court} €` : court
+}
 
 const data = computed(() => {
   const t = theme.value
@@ -85,15 +99,15 @@ const options = computed<ChartOptions<any>>(() => {
   return {
     responsive: true,
     maintainAspectRatio: false,
-    animation: { duration: 250 },
+    animation: { duration: compact.value ? 0 : 250 },
     interaction: { mode: 'index', intersect: false },
     onClick: (_e: any, els: any[]) => { if (els.length) emit('clic', els[0].index) },
     plugins: {
       legend: {
         display: props.series.length > 1,
-        position: 'top',
-        align: 'end',
-        labels: { color: t.text, boxWidth: 10, boxHeight: 10, usePointStyle: true, pointStyle: 'rectRounded', font: { size: 12 } },
+        position: compact.value ? 'bottom' : 'top',
+        align: compact.value ? 'start' : 'end',
+        labels: { color: t.text, boxWidth: 10, boxHeight: 10, usePointStyle: true, pointStyle: 'rectRounded', font: { size: compact.value ? 10 : 12 } },
       },
       tooltip: {
         backgroundColor: t.surface,
@@ -113,13 +127,13 @@ const options = computed<ChartOptions<any>>(() => {
       x: {
         grid: { display: false },
         border: { color: t.grid },
-        ticks: { color: t.text, maxRotation: 0, autoSkip: true, autoSkipPadding: 12, font: { size: 11 } },
+        ticks: { color: t.text, maxRotation: 0, autoSkip: true, autoSkipPadding: 12, maxTicksLimit: compact.value ? 5 : 12, font: { size: compact.value ? 10 : 11 } },
       },
       y: {
         beginAtZero: true,
         grid: { color: t.grid },
         border: { display: false },
-        ticks: { color: t.text, font: { size: 11 }, callback: (v: any) => fmt(Number(v)), maxTicksLimit: 6 },
+        ticks: { color: t.text, font: { size: compact.value ? 10 : 11 }, callback: (v: any) => fmtAxe(Number(v)), maxTicksLimit: compact.value ? 4 : 6 },
       },
     },
   }
