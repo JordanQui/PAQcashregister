@@ -13,6 +13,7 @@ export default defineNuxtConfig({
       htmlAttrs: { lang: 'fr' },
       title: 'Caisse – Biscuiterie',
       meta: [{ name: 'viewport', content: 'width=device-width, initial-scale=1' }],
+      link: [{ rel: 'icon', type: 'image/svg+xml', href: '/favicon.svg' }],
     },
   },
 })
