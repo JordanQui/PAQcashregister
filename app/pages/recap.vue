@@ -111,26 +111,7 @@ const dateCourte = (date: string) => date.split('-').reverse().join('/')
 
       <section class="details-recap">
         <h2>Détail des journées</h2>
-        <article v-for="j in liste" :key="j._id" class="card journee-recap">
-          <h3>{{ dateLongue(j.date) }} · {{ j.ville }}</h3>
-          <dl class="champs-recap">
-            <div><dt>Fond de caisse matin</dt><dd>{{ euros(j.fondMatin) }}</dd></div>
-            <div><dt>Monnaie ajoutée</dt><dd>{{ euros(j.monnaieAjoutee) }}</dd></div>
-            <div><dt>Chiffre d’affaires</dt><dd>{{ euros(j.chiffreAffaires) }}</dd></div>
-            <div><dt>Sorties d’argent</dt><dd>{{ euros(calculs(j).totalSorties) }}</dd></div>
-            <div><dt>Fond de caisse soir</dt><dd>{{ euros(j.fondSoir) }}</dd></div>
-            <div><dt>Cash</dt><dd>{{ euros(j.cash) }}</dd></div>
-            <div><dt>Carte bleue</dt><dd>{{ euros(j.carteBleue) }}</dd></div>
-            <div><dt>Attendu</dt><dd>{{ euros(calculs(j).attendu) }}</dd></div>
-            <div><dt>Compté</dt><dd>{{ euros(calculs(j).compte) }}</dd></div>
-            <div><dt>Écart de caisse</dt><dd>{{ euros(calculs(j).ecart) }}</dd></div>
-          </dl>
-          <div v-if="j.sorties?.length" class="texte-recap">
-            <strong>Détail des sorties</strong>
-            <p v-for="(sortie, index) in j.sorties" :key="index">{{ sortie.note || `Sortie ${index + 1}` }} : {{ euros(sortie.montant) }}</p>
-          </div>
-          <p v-if="j.note" class="texte-recap"><strong>Note :</strong> {{ j.note }}</p>
-        </article>
+        <JourneeImprimable v-for="j in liste" :key="j._id" :journee="j" />
       </section>
     </template>
   </div>
@@ -139,37 +120,19 @@ const dateCourte = (date: string) => date.split('-').reverse().join('/')
 <style scoped>
 .actions-recap { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .actions-recap strong { min-width: 125px; text-align: center; }
-.entete-impression { display: none; }
 .bloc-recap { margin-bottom: 16px; }
 .bloc-recap > p { margin: 8px 0 0; color: var(--text-2); }
 .totaux { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px 24px; margin-top: 16px; }
 .totaux > div { display: flex; justify-content: space-between; gap: 8px; border-bottom: 1px solid var(--grid); padding-bottom: 5px; }
-.totaux strong, .champs-recap dd { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.totaux strong { font-variant-numeric: tabular-nums; white-space: nowrap; }
 .details-recap > h2 { margin: 22px 0 12px; }
-.journee-recap { margin-bottom: 12px; break-inside: avoid; page-break-inside: avoid; }
-.journee-recap h3 { text-transform: capitalize; margin-bottom: 12px; }
-.champs-recap { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px 24px; margin: 0; }
-.champs-recap > div { display: flex; justify-content: space-between; gap: 10px; border-bottom: 1px solid var(--grid); padding: 3px 0; }
-.champs-recap dt { color: var(--text-2); }
-.champs-recap dd { margin: 0; font-weight: 600; }
-.texte-recap { margin: 12px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
-.texte-recap p { margin: 3px 0 0; }
-@media (max-width: 700px) { .totaux, .champs-recap { grid-template-columns: 1fr; } }
+@media (max-width: 700px) { .totaux { grid-template-columns: 1fr; } }
 @media print {
-  :global(:root) { color-scheme: light; }
-  :global(body) { background: white !important; color: #111 !important; font-size: 10pt; }
-  :global(.topbar), .controles-impression { display: none !important; }
-  :global(.container) { max-width: none; padding: 0; }
-  .entete-impression { display: block; margin-bottom: 16px; }
-  .entete-impression p { margin: 4px 0 0; }
-  .bloc-recap, .journee-recap { border: 1px solid #bbb; box-shadow: none; border-radius: 0; padding: 10px 12px; }
-  .bloc-recap { break-inside: avoid; page-break-inside: avoid; }
+  .bloc-recap { border: 1px solid #bbb; box-shadow: none; border-radius: 0; padding: 10px 12px; break-inside: avoid; page-break-inside: avoid; }
   .totaux { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .champs-recap { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .table-wrap { overflow: visible; }
   .table { font-size: 9pt; }
   .table th, .table td { padding: 4px; white-space: normal; }
   .details-recap > h2 { margin-top: 14px; }
-  @page { size: A4; margin: 12mm; }
 }
 </style>

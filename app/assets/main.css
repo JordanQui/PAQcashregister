@@ -149,3 +149,15 @@ table.table { width: 100%; border-collapse: collapse; font-size: .9rem; }
 }
 
 .empty { text-align: center; padding: 40px 16px; color: var(--text-2); }
+
+/* Impression / export PDF (récap mensuel, journées) */
+.entete-impression { display: none; }
+@media print {
+  :root { color-scheme: light; }
+  body { background: white !important; color: #111 !important; font-size: 10pt; }
+  .topbar, .controles-impression { display: none !important; }
+  .container { max-width: none; padding: 0; }
+  .entete-impression { display: block; margin-bottom: 16px; }
+  .entete-impression p { margin: 4px 0 0; }
+  @page { size: A4; margin: 12mm; }
+}

@@ -179,6 +179,9 @@ const aujourd = aujourdhui()
             <span>Total du jour <strong class="tnum">{{ euros(totalJour(jourSel)) }}</strong></span>
           </div>
           <JourneeDetail v-for="j in journeesSel" :key="j._id" :journee="j" />
+          <NuxtLink v-if="journeesSel.length > 1" :to="{ path: '/journee', query: { date: jourSel } }" class="btn" style="margin-top:12px;width:100%">
+            Imprimer / PDF de toute la journée
+          </NuxtLink>
           <NuxtLink :to="{ path: '/saisie', query: { date: jourSel } }" class="btn" style="margin-top:12px;width:100%">
             + {{ journeesSel.length ? 'Ajouter une autre ville' : 'Saisir cette journée' }}
           </NuxtLink>

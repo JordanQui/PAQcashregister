@@ -13,7 +13,10 @@ const position = computed(() => situer(props.journee.chiffreAffaires, stats.valu
   <article class="detail">
     <header class="detail-head">
       <h3>{{ journee.ville }}</h3>
-      <NuxtLink :to="{ path: '/saisie', query: { id: journee._id } }" class="btn btn-sm">Modifier</NuxtLink>
+      <div class="detail-actions">
+        <NuxtLink :to="{ path: '/journee', query: { date: journee.date, ville: journee.ville } }" class="btn btn-sm" title="Imprimer ou enregistrer cette journée en PDF">PDF</NuxtLink>
+        <NuxtLink :to="{ path: '/saisie', query: { id: journee._id } }" class="btn btn-sm">Modifier</NuxtLink>
+      </div>
     </header>
 
     <div class="ca">
@@ -55,6 +58,7 @@ const position = computed(() => situer(props.journee.chiffreAffaires, stats.valu
 .detail { border: 1px solid var(--border); border-radius: 10px; padding: 14px; background: var(--surface-2); }
 .detail + .detail { margin-top: 12px; }
 .detail-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.detail-actions { display: flex; gap: 6px; }
 .ca { display: flex; flex-direction: column; margin-top: 8px; }
 .ca strong { font-size: 1.6rem; letter-spacing: -.01em; }
 .badges { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
